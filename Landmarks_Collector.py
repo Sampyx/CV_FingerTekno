@@ -22,12 +22,20 @@ def collect_data():
     options = vision.HandLandmarkerOptions(
         base_options=base_options,
         running_mode=vision.RunningMode.VIDEO,
-        num_hands=2,
+        num_hands=1,
         min_hand_detection_confidence=0.7,
         min_hand_presence_confidence=0.7,
         min_tracking_confidence=0.7
     )
     detector = vision.HandLandmarker.create_from_options(options)
+
+    HAND_CONNECTIONS = (
+    (0, 1), (1, 2), (2, 3), (3, 4),
+    (0, 5), (5, 6), (6, 7), (7, 8),
+    (5, 9), (9, 10), (10, 11), (11, 12),
+    (9, 13), (13, 14), (14, 15), (15, 16),
+    (13, 17), (0, 17), (17, 18), (18, 19), (19, 20),
+    )
 
     # Mappatura delle classi dei gesti
     CLASSES = {
@@ -48,7 +56,7 @@ def collect_data():
     print(" Premere 'q' per uscire dal programma")
     print("="*60)
 
-    cap = cv2.VideoCapture(1)
+    cap = cv2.VideoCapture(0) # 0 Windows - 1 Mac/Linux
     if not cap.isOpened():
         print("Errore: impossibile accedere alla webcam.")
         return
@@ -83,9 +91,13 @@ def collect_data():
             if result.hand_landmarks:
                 for hand_landmarks in result.hand_landmarks:
                     # Disegno manuale dei pallini dei landmark sul frame
+                    points = [(int(lm.x * w), int(lm.y * h)) for lm in hand_landmarks]
+                    for start, end in HAND_CONNECTIONS:
+                        cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
+                        
                     for lm in hand_landmarks:
                         cx, cy = int(lm.x * w), int(lm.y * h)
-                        cv2.circle(frame, (cx, cy), 4, (0, 255, 0), -1)
+                        cv2.circle(frame, (cx, cy), 4, (0, 0, 255), -1)
 
                     # Estrazione e Normalizzazione delle coordinate rispetto al Polso (Landmark 0)
                     wrist = hand_landmarks[0]

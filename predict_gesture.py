@@ -84,7 +84,7 @@ def main():
         )
 
     state_dict = torch.load(MODEL_PATH, map_location="cpu")
-    output_layer_weight = state_dict["net.6.weight"]
+    output_layer_weight = state_dict["net.7.weight"]
     num_classes = output_layer_weight.shape[0]
     model = GestureClassifier(num_classes)
     model.load_state_dict(state_dict)

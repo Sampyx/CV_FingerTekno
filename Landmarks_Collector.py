@@ -5,6 +5,7 @@ import numpy as np
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+import pandas as pd
 
 def collect_data():
     """
@@ -56,8 +57,7 @@ def collect_data():
     print(" Premere '0', '1', '2', '3', '4' per registrare i campioni")
     print(" Premere 'q' per uscire dal programma")
     print("="*60)
-
-    cap = cv2.VideoCapture(1) # 0 Windows - 1 Mac/Linux
+    cap = cv2.VideoCapture(0 if os.name == 'nt' else 1) # 0 Windows - 1 Mac/Linux
     if not cap.isOpened():
         print("Errore: impossibile accedere alla webcam.")
         return
@@ -81,7 +81,7 @@ def collect_data():
             h, w, _ = frame.shape
             rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             
-            # Conversione in formato MediaPipe Image e gestione timestamp obbligatoria per video
+            # Con versione in formato MediaPipe Image e gestione timestamp obbligatoria per video
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
             timestamp_ms += 33  # Incremento approssimativo per 30 FPS (~33ms)
             
@@ -95,10 +95,11 @@ def collect_data():
                     points = [(int(lm.x * w), int(lm.y * h)) for lm in hand_landmarks]
                     for start, end in HAND_CONNECTIONS:
                         cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
-                        
-                    for lm in hand_landmarks:
-                        cx, cy = int(lm.x * w), int(lm.y * h)
-                        cv2.circle(frame, (cx, cy), 4, (0, 0, 255), -1)
+                    for point in points:
+                        cv2.circle(frame, point, 4, (0, 0, 255), -1)  
+                    #for lm in hand_landmarks:
+                    #    cx, cy = int(lm.x * w), int(lm.y * h)
+                    #    cv2.circle(frame, (cx, cy), 4, (0, 0, 255), -1)
 
                     # Estrazione e Normalizzazione delle coordinate rispetto al Polso (Landmark 0)
                     wrist = hand_landmarks[0]
@@ -119,7 +120,11 @@ def collect_data():
 
             cv2.imshow("Raccolta Dati Gesti Mano - AI LAB", frame)
             key = cv2.waitKey(1) & 0xFF
-
+            df = pd.read_csv(csv_file)
+            samples = df.iloc[:,0].value_counts().sort_index()
+            for row in samples.index:
+                count_samples[str(row)] = samples[row]
+                
             if key == ord('q'):
                 break
             elif chr(key) in CLASSES and current_landmarks is not None:

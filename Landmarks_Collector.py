@@ -39,10 +39,11 @@ def collect_data():
 
     # Mappatura delle classi dei gesti
     CLASSES = {
-        '0': '0_Palmo_Aperto',
-        '1': '1_Indice_Abbassato',
-        '2': '2_Pugno_Chiuso',
-        '3': '3_V_Sign'
+        '0': 'thumbs_down',
+        '1': 'index_down',
+        '2': 'middle_down',
+        '3': 'ring_down',
+        '4': 'pinky_down'
     }
 
     csv_file = 'gesture_dataset.csv'
@@ -52,11 +53,11 @@ def collect_data():
     print("RACCOLTA DATI GESTI MANO (MediaPipe Tasks API)")
     print("="*60)
     print("Controlli tastiera durante l'anteprima webcam:")
-    print(" Premere '0', '1', '2', '3' per registrare i campioni")
+    print(" Premere '0', '1', '2', '3', '4' per registrare i campioni")
     print(" Premere 'q' per uscire dal programma")
     print("="*60)
 
-    cap = cv2.VideoCapture(0) # 0 Windows - 1 Mac/Linux
+    cap = cv2.VideoCapture(1) # 0 Windows - 1 Mac/Linux
     if not cap.isOpened():
         print("Errore: impossibile accedere alla webcam.")
         return

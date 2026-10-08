@@ -1,7 +1,6 @@
 import cv2
 import csv
 import os
-import numpy as np
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
@@ -23,7 +22,7 @@ def collect_data():
     options = vision.HandLandmarkerOptions(
         base_options=base_options,
         running_mode=vision.RunningMode.VIDEO,
-        num_hands=1,
+        num_hands=2,
         min_hand_detection_confidence=0.7,
         min_hand_presence_confidence=0.7,
         min_tracking_confidence=0.7
@@ -93,7 +92,7 @@ def collect_data():
             
             result = detector.detect_for_video(mp_image, timestamp_ms)
 
-            current_landmarks = None
+            current_landmarks = []
 
             if result.hand_landmarks:
                 for hand_landmarks in result.hand_landmarks:
@@ -112,7 +111,7 @@ def collect_data():
                     coords = []
                     for lm in hand_landmarks:
                         coords.extend([lm.x - wrist.x, lm.y - wrist.y, lm.z - wrist.z])
-                    current_landmarks = coords
+                    current_landmarks.append(coords)
 
             # Testo a schermo
             cv2.putText(frame, "Premi 0, 1, 2, 3, 4, 5, 6 per salvare. 'q' per uscire.", 
@@ -129,11 +128,15 @@ def collect_data():
                 
             if key == ord('q') or key==ord('Q'):
                 break
-            elif chr(key) in CLASSES and current_landmarks is not None:
+            elif chr(key) in CLASSES and current_landmarks:
                 class_id = int(chr(key))
-                writer.writerow([class_id] + current_landmarks)
-                count_samples[chr(key)] += 1
-                print(f"Campione salvato per classe {CLASSES[chr(key)]} (Totale: {count_samples[chr(key)]})")
+                for landmarks in current_landmarks:
+                    writer.writerow([class_id] + landmarks)
+                    count_samples[chr(key)] += 1
+                print(
+                    f"{len(current_landmarks)} campioni salvati per classe "
+                    f"{CLASSES[chr(key)]} (Totale: {count_samples[chr(key)]})"
+                )
 
     cap.release()
     cv2.destroyAllWindows()

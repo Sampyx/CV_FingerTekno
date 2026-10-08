@@ -5,8 +5,8 @@ import torch.nn as nn
 from pathlib import Path
 
 
-MODEL_PATH = Path(__file__).with_name("gesture_classifier_1-0.pth")#path to the trained model weights
-LANDMARKER_PATH = Path(__file__).with_name("hand_landmarker.task")
+MODEL_PATH = Path(__file__).with_name("Model/gesture_classifier_1-0.pth")#path to the trained model weights
+LANDMARKER_PATH = Path(__file__).with_name("DataSet/hand_landmarker.task")#path to the mediapipe hand landmark model
 
 # Keep these names and numeric labels identical to Landmarks_Collector.py.
 CLASSES = {

@@ -12,7 +12,7 @@ def collect_data():
     Script per raccogliere i dati delle coordinate 3D dei landmark della mano
     tramite la nuova MediaPipe Tasks API (compatibile con versioni >= 0.10.30).
     """
-    model_path = 'hand_landmarker.task'
+    model_path = 'DataSet/hand_landmarker.task'
     if not os.path.exists(model_path):
         print(f"Errore: File modello '{model_path}' non trovato nella cartella del progetto.")
         print("Scaricalo da: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task")
@@ -49,7 +49,7 @@ def collect_data():
         '6': 'pinch'
     }
 
-    csv_file = 'gesture_dataset.csv'
+    csv_file = 'DataSet/gesture_dataset.csv'
     file_exists = os.path.isfile(csv_file)
 
     print("="*60)

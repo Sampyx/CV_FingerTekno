@@ -1,4 +1,5 @@
 import os
+from unittest import case
 
 import cv2
 import mediapipe as mp
@@ -7,7 +8,7 @@ import torch.nn as nn
 from pathlib import Path
 
 
-MODEL_PATH = "Model/gesture_classifier_1-0.pth"
+MODEL_PATH = "Model/gesture_classifier2_0.pth"
 LANDMARKER_PATH = "DataSet/hand_landmarker.task"
 
 # Keep these names and numeric labels identical to Landmarks_Collector.py.
@@ -92,9 +93,19 @@ def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
 
     if right_state and right_state["confidence"] >= 0.70:
         gesture = right_state["name"]
-        if gesture != previous_right_gesture:
-            print(f"Right hand gesture changed to: {gesture}")
-            print(f"Action: select or start the {gesture} sound loop")
+        if gesture != previous_right_gesture and gesture != "idle":
+            match gesture:
+                case "thumbs_down":
+                    print("Action: stop all sound loops")
+                case "index_down":
+                    print("Action: select or start the index_down sound loop")
+                case "middle_down":
+                    print("Action: select or start the middle_down sound loop")
+                case "ring_down":
+                    print("Action: select or start the ring_down sound loop")
+                case "pinky_down":
+                    print("Action: select or start the pinky_down sound loop")
+                    
             previous_right_gesture = gesture
 
     if left_state and left_state["name"] == "pinch":

@@ -38,7 +38,7 @@ class GestureClassifier(nn.Module):
         return self.net(x)
 
 def train_model():
-    csv_file = 'gesture_dataset.csv'
+    csv_file = 'DataSet/gesture_dataset.csv'
     df = pd.read_csv(csv_file)
 
     X = df.iloc[:, 1:].values  # 63 landmark coordinates

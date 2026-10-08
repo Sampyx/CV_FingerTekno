@@ -56,7 +56,42 @@ def train_model():
     model = GestureClassifier(input_dim=63, num_classes=num_classes)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    """
+    best_val_loss = float("inf")
+    patience = 10
+    epochs_without_improvement = 0
 
+    for epoch in range(100):
+        model.train()
+
+        for batch_x, batch_y in train_loader:
+            optimizer.zero_grad()
+            outputs = model(batch_x)
+            loss = criterion(outputs, batch_y)
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        validation_loss = 0.0
+
+        with torch.no_grad():
+            for batch_x, batch_y in val_loader:
+                outputs = model(batch_x)
+                validation_loss += criterion(outputs, batch_y).item()
+
+        validation_loss /= len(val_loader)
+
+        if validation_loss < best_val_loss:
+            best_val_loss = validation_loss
+            epochs_without_improvement = 0
+            torch.save(model.state_dict(), "gesture_classifier_best.pth")
+        else:
+            epochs_without_improvement += 1
+
+        if epochs_without_improvement >= patience:
+            print("Early stopping")
+            break
+    """
     # Training Loop
     epochs = 40
     print("Starting training...")
@@ -84,7 +119,7 @@ def train_model():
             preds = torch.argmax(outputs, dim=1)
             all_preds.extend(preds.numpy())
             all_targets.extend(batch_y.numpy())
-
+    """"""
     print("\n--- Validation Performance ---")
     print(classification_report(all_targets, all_preds))
     print("Confusion Matrix:\n", confusion_matrix(all_targets, all_preds))

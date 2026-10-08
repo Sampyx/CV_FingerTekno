@@ -1,4 +1,5 @@
 import os
+import time
 from unittest import case
 
 import cv2
@@ -8,7 +9,7 @@ import torch.nn as nn
 from pathlib import Path
 
 
-MODEL_PATH = "Model/gesture_classifier2_0.pth"
+MODEL_PATH = "Model/gesture_classifier3_0.pth"
 LANDMARKER_PATH = "DataSet/hand_landmarker.task"
 
 # Keep these names and numeric labels identical to Landmarks_Collector.py.
@@ -90,10 +91,12 @@ def predict_hand(model, hand_landmarks):
 def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
     right_state = hand_states.get("Right")
     left_state = hand_states.get("Left")
-
-    if right_state and right_state["confidence"] >= 0.70:
+    min_timeduration = 0.5  # Minimum time duration for a gesture to be considered valid
+    if right_state and right_state["confidence"] >= 0.70 and time.time() - right_state.get("timestamp", 0) >= min_timeduration:
         gesture = right_state["name"]
         if gesture != previous_right_gesture and gesture != "idle":
+            
+            #call the function to handle the gesture action
             match gesture:
                 case "thumbs_down":
                     print("Action: stop all sound loops")
@@ -116,6 +119,7 @@ def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
             previous_left_pinch is None
             or abs(pinch_center_x - previous_left_pinch) >= 0.02
         ):
+           #Handle the left pinch gesture action here (e.g., adjust volume)
             print(
                 f"Left pinch parameter: {pinch_center_x:.2f} "
                 "(map this value to your equalizer)"

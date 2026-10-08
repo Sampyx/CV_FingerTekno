@@ -5,7 +5,7 @@ import torch.nn as nn
 from pathlib import Path
 
 
-MODEL_PATH = Path(__file__).with_name("gesture_classifier.pth")
+MODEL_PATH = Path(__file__).with_name("gesture_classifier_1-0.pth")#path to the trained model weights
 LANDMARKER_PATH = Path(__file__).with_name("hand_landmarker.task")
 
 # Keep these names and numeric labels identical to Landmarks_Collector.py.
@@ -15,6 +15,8 @@ CLASSES = {
     2: "middle_down",
     3: "ring_down",
     4: "pinky_down",
+    5: "idle",
+    6: "pinch"
 }
 
 

@@ -44,7 +44,9 @@ def collect_data():
         '1': 'index_down',
         '2': 'middle_down',
         '3': 'ring_down',
-        '4': 'pinky_down'
+        '4': 'pinky_down',
+        '5': 'idle',
+        '6': 'pinch'
     }
 
     csv_file = 'gesture_dataset.csv'
@@ -54,7 +56,7 @@ def collect_data():
     print("RACCOLTA DATI GESTI MANO (MediaPipe Tasks API)")
     print("="*60)
     print("Controlli tastiera durante l'anteprima webcam:")
-    print(" Premere '0', '1', '2', '3', '4' per registrare i campioni")
+    print(" Premere '0', '1', '2', '3', '4', '5', '6' per registrare i campioni")
     print(" Premere 'q' per uscire dal programma")
     print("="*60)
     cap = cv2.VideoCapture(0 if os.name == 'nt' else 1) # 0 Windows - 1 Mac/Linux
@@ -109,7 +111,7 @@ def collect_data():
                     current_landmarks = coords
 
             # Testo a schermo
-            cv2.putText(frame, "Premi 0, 1, 2, 3 per salvare. 'q' per uscire.", 
+            cv2.putText(frame, "Premi 0, 1, 2, 3, 4, 5, 6 per salvare. 'q' per uscire.", 
                         (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
             
             y_pos = 60

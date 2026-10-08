@@ -21,7 +21,7 @@ class GestureDataset(Dataset):
 
 # 2. Lightweight Multi-Layer Perceptron (Sub-millisecond inference)
 class GestureClassifier(nn.Module):
-    def __init__(self, input_dim=63, num_classes=4):
+    def __init__(self, input_dim=63, num_classes=7):
         super(GestureClassifier, self).__init__()
         self.net = nn.Sequential(
             nn.Linear(input_dim, 128),

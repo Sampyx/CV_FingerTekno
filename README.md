@@ -17,9 +17,26 @@ Then start the webcam prediction:
 python predict_gesture.py
 ```
 
-Show one hand to the camera. The predicted gesture and confidence will appear
-on screen. Press `q` to quit.
+Show one or two hands to the camera. Each hand is classified independently and
+MediaPipe labels it as `Left` or `Right`. Press `q` to quit.
 
 The `CLASSES` mapping in `predict_gesture.py` must match the numeric labels used
 when collecting data in `Landmarks_Collector.py`. For example, if label `0` was
 trained as `fist`, change both mappings to use `0: "fist"`.
+
+## Two-hand control
+
+The classifier receives one hand at a time, so the same trained weights can be
+used for both hands. `Model/predict_gesture.py` detects up to two hands and
+keeps separate state for each side:
+
+- The right-hand gesture change is the place to select or start a sound loop.
+- A left-hand `pinch` is the place to send an equalizer parameter to the audio
+  engine. The current script prints these events; replace the two print
+  statements in `handle_actions` with calls to your audio code.
+
+The hand collector currently uses `num_hands=1`, which is sufficient for
+training a gesture classifier. For better robustness, collect examples with
+both physical hands and different orientations, then retrain. Do not combine
+left/right into the class labels unless left and right should perform
+different gestures.

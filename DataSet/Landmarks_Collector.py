@@ -66,6 +66,10 @@ def collect_data():
 
     count_samples = {k: 0 for k in CLASSES.keys()}
     timestamp_ms = 0
+    df = pd.read_csv(csv_file)
+    samples = df.iloc[:,0].value_counts().sort_index()
+    for row in samples.index:
+        count_samples[str(row)] = samples[row]
 
     with open(csv_file, mode='a', newline='') as f:
         writer = csv.writer(f)
@@ -121,13 +125,9 @@ def collect_data():
                 y_pos += 20
 
             cv2.imshow("Raccolta Dati Gesti Mano - AI LAB", frame)
-            key = cv2.waitKey(1) & 0xFF
-            df = pd.read_csv(csv_file)
-            samples = df.iloc[:,0].value_counts().sort_index()
-            for row in samples.index:
-                count_samples[str(row)] = samples[row]
+            key = cv2.waitKey(1) & 0xFF            
                 
-            if key == ord('q'):
+            if key == ord('q') or key==ord('Q'):
                 break
             elif chr(key) in CLASSES and current_landmarks is not None:
                 class_id = int(chr(key))

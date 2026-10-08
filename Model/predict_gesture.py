@@ -1,3 +1,5 @@
+import os
+
 import cv2
 import mediapipe as mp
 import torch
@@ -5,8 +7,8 @@ import torch.nn as nn
 from pathlib import Path
 
 
-MODEL_PATH = Path(__file__).with_name("Model/gesture_classifier_1-0.pth")#path to the trained model weights
-LANDMARKER_PATH = Path(__file__).with_name("DataSet/hand_landmarker.task")#path to the mediapipe hand landmark model
+MODEL_PATH = "Model/gesture_classifier_1-0.pth"
+LANDMARKER_PATH = "DataSet/hand_landmarker.task"
 
 # Keep these names and numeric labels identical to Landmarks_Collector.py.
 CLASSES = {
@@ -73,13 +75,54 @@ def normalized_features(hand_landmarks):
     return features
 
 
+def predict_hand(model, hand_landmarks):
+    features = torch.tensor(
+        [normalized_features(hand_landmarks)],
+        dtype=torch.float32,
+    )
+    with torch.no_grad():
+        probabilities = torch.softmax(model(features), dim=1)[0]
+    class_id = int(torch.argmax(probabilities))
+    return class_id, float(probabilities[class_id])
+
+
+def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
+    right_state = hand_states.get("Right")
+    left_state = hand_states.get("Left")
+
+    if right_state and right_state["confidence"] >= 0.70:
+        gesture = right_state["name"]
+        if gesture != previous_right_gesture:
+            print(f"Right hand gesture changed to: {gesture}")
+            print(f"Action: select or start the {gesture} sound loop")
+            previous_right_gesture = gesture
+
+    if left_state and left_state["name"] == "pinch":
+        thumb_tip = left_state["landmarks"][4] 
+        index_tip = left_state["landmarks"][8]
+        pinch_center_x = (thumb_tip.x + index_tip.x) / 2 
+        if (
+            previous_left_pinch is None
+            or abs(pinch_center_x - previous_left_pinch) >= 0.02
+        ):
+            print(
+                f"Left pinch parameter: {pinch_center_x:.2f} "
+                "(map this value to your equalizer)"
+            )
+        previous_left_pinch = pinch_center_x
+    else:
+        previous_left_pinch = None
+
+    return previous_right_gesture, previous_left_pinch
+
+
 def main():
-    if not MODEL_PATH.exists():
+    if not os.path.exists(MODEL_PATH):
         raise FileNotFoundError(
             f"Trained model not found: {MODEL_PATH}. "
             "Copy gesture_classifier.pth next to this script."
         )
-    if not LANDMARKER_PATH.exists():
+    if not os.path.exists(LANDMARKER_PATH):
         raise FileNotFoundError(
             f"MediaPipe model not found: {LANDMARKER_PATH}. "
             "Copy hand_landmarker.task next to this script."
@@ -97,7 +140,7 @@ def main():
             model_asset_path=str(LANDMARKER_PATH)
         ),
         running_mode=mp.tasks.vision.RunningMode.VIDEO,
-        num_hands=1,
+        num_hands=2,
         min_hand_detection_confidence=0.7,
         min_hand_presence_confidence=0.7,
         min_tracking_confidence=0.7,
@@ -108,6 +151,8 @@ def main():
         raise RuntimeError("Could not open the camera.")
 
     timestamp_ms = 0
+    previous_right_gesture = None
+    previous_left_pinch = None
     with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
         while True:
             success, frame = camera.read()
@@ -115,33 +160,45 @@ def main():
                 print("Could not read a frame from the camera.")
                 break
 
-            frame = cv2.flip(frame, 1)
+            # Flip the frame horizontally for a more natural look
+            #frame = cv2.flip(frame, 1)
             rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
             result = landmarker.detect_for_video(image, timestamp_ms)
             timestamp_ms += 33
 
-            prediction_text = "Show one hand"
-            if result.hand_landmarks:
-                hand_landmarks = result.hand_landmarks[0]
-                draw_hand(frame, hand_landmarks)
-                features = torch.tensor(
-                    [normalized_features(hand_landmarks)],
-                    dtype=torch.float32,
-                )
-                with torch.no_grad():
-                    probabilities = torch.softmax(model(features), dim=1)[0]
-                class_id = int(torch.argmax(probabilities))
-                confidence = float(probabilities[class_id])
+            hand_states = {}
+            for index, hand_landmarks in enumerate(result.hand_landmarks):
+                handedness = result.handedness[index][0].category_name
+                class_id, confidence = predict_hand(model, hand_landmarks)
                 class_name = CLASSES.get(class_id, f"class_{class_id}")
-                prediction_text = f"{class_name}: {confidence:.1%}"
+                hand_states[handedness] = {
+                    "name": class_name,
+                    "confidence": confidence,
+                    "landmarks": hand_landmarks,
+                }
+                draw_hand(frame, hand_landmarks)
+
+            previous_right_gesture, previous_left_pinch = handle_actions(
+                hand_states,
+                previous_right_gesture,
+                previous_left_pinch,
+            )
+
+            if not hand_states:
+                prediction_text = "Show one or two hands"
+            else:
+                prediction_text = " | ".join(
+                    f"{side}: {state['name']} ({state['confidence']:.1%})"
+                    for side, state in sorted(hand_states.items())
+                )
 
             cv2.putText(
                 frame,
                 prediction_text,
                 (20, 45),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                1,
+                0.7,
                 (0, 255, 0),
                 2,
             )
@@ -150,11 +207,12 @@ def main():
                 "Press q to quit",
                 (20, 80),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
+                0.6,
                 (255, 255, 255),
                 2,
             )
             cv2.imshow("Gesture Prediction", frame)
+            
 
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break

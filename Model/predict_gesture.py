@@ -1,6 +1,6 @@
 import os
 import time
-from unittest import case
+from collections import deque
 
 import cv2
 import mediapipe as mp
@@ -22,6 +22,9 @@ CLASSES = {
     5: "idle",
     6: "pinch"
 }
+GESTURE_HOLD_SECONDS = 0.5  # Time in seconds to hold a gesture before triggering an action
+SMOOTHING_WINDOW = 7
+MIN_PREDICTION_CONFIDENCE = 0.65
 
 
 class GestureClassifier(nn.Module):
@@ -30,7 +33,7 @@ class GestureClassifier(nn.Module):
         self.net = nn.Sequential(
             nn.Linear(63, 128),
             nn.BatchNorm1d(128),
-            nn.ReLU(),
+            nn.ReLU(),  
             nn.Dropout(0.2),
             nn.Linear(128, 64),
             nn.BatchNorm1d(64),
@@ -53,10 +56,7 @@ HAND_CONNECTIONS = (
 
 def draw_hand(frame, landmarks):
     height, width = frame.shape[:2]
-    points = [
-        (int(landmark.x * width), int(landmark.y * height))
-        for landmark in landmarks
-    ]
+    points = [(int(landmark.x * width), int(landmark.y * height))for landmark in landmarks]
     for start, end in HAND_CONNECTIONS:
         cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
     for point in points:
@@ -88,30 +88,82 @@ def predict_hand(model, hand_landmarks):
     return class_id, float(probabilities[class_id])
 
 
-def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
+def smooth_prediction(history, class_id, confidence):
+    history.append(
+        class_id if confidence >= MIN_PREDICTION_CONFIDENCE else None
+    )
+    valid_predictions = [item for item in history if item is not None]
+    if not valid_predictions:
+        return None
+
+    counts = {}
+    for prediction in valid_predictions:
+        counts[prediction] = counts.get(prediction, 0) + 1
+    stable_class_id, vote_count = max(
+        counts.items(),
+        key=lambda item: item[1],
+    )
+    required_votes = (len(history) // 2) + 1
+    return stable_class_id if vote_count >= required_votes else None
+
+
+def handle_actions(
+    hand_states,
+    previous_right_gesture,
+    previous_left_pinch,
+    right_candidate,
+    right_candidate_since,
+    left_candidate,
+    left_candidate_since,
+    now,
+):
     right_state = hand_states.get("Right")
     left_state = hand_states.get("Left")
-    min_timeduration = 0.5  # Minimum time duration for a gesture to be considered valid
-    if right_state and right_state["confidence"] >= 0.70 and time.time() - right_state.get("timestamp", 0) >= min_timeduration:
+    if right_state and right_state["confidence"] >= 0.70:
         gesture = right_state["name"]
-        if gesture != previous_right_gesture and gesture != "idle":
-            
-            #call the function to handle the gesture action
-            match gesture:
-                case "thumbs_down":
-                    print("Action: stop all sound loops")
-                case "index_down":
-                    print("Action: select or start the index_down sound loop")
-                case "middle_down":
-                    print("Action: select or start the middle_down sound loop")
-                case "ring_down":
-                    print("Action: select or start the ring_down sound loop")
-                case "pinky_down":
-                    print("Action: select or start the pinky_down sound loop")
-                    
-            previous_right_gesture = gesture
+        if gesture != right_candidate:
+            right_candidate = gesture
+            right_candidate_since = now
+        elif (
+            right_candidate_since is not None
+            and now - right_candidate_since >= GESTURE_HOLD_SECONDS
+        ):
+            if gesture == "idle":
+                previous_right_gesture = None
+            elif gesture != previous_right_gesture:
+                match gesture:
+                    case "thumbs_down":
+                        print("Action: stop all sound loops")
+                    case "index_down":
+                        print("Action: select or start the index_down sound loop")
+                    case "middle_down":
+                        print("Action: select or start the middle_down sound loop")
+                    case "ring_down":
+                        print("Action: select or start the ring_down sound loop")
+                    case "pinky_down":
+                        print("Action: select or start the pinky_down sound loop")
+                previous_right_gesture = gesture
+    else:
+        right_candidate = None
+        right_candidate_since = None
+        previous_right_gesture = None
 
-    if left_state and left_state["name"] == "pinch":
+    left_gesture = (
+        left_state["name"]
+        if left_state and left_state["confidence"] >= 0.70
+        else None
+    )
+    if left_gesture != left_candidate:
+        left_candidate = left_gesture
+        left_candidate_since = now
+
+    left_pinch_is_stable = ( 
+                            
+        left_gesture == "pinch"
+        and left_candidate_since is not None
+        and now - left_candidate_since >= GESTURE_HOLD_SECONDS
+    )
+    if left_pinch_is_stable:
         thumb_tip = left_state["landmarks"][4] 
         index_tip = left_state["landmarks"][8]
         pinch_center_x = (thumb_tip.x + index_tip.x) / 2 
@@ -128,7 +180,14 @@ def handle_actions(hand_states, previous_right_gesture, previous_left_pinch):
     else:
         previous_left_pinch = None
 
-    return previous_right_gesture, previous_left_pinch
+    return (
+        previous_right_gesture,
+        previous_left_pinch,
+        right_candidate,
+        right_candidate_since,
+        left_candidate,
+        left_candidate_since,
+    )
 
 
 def main():
@@ -151,7 +210,7 @@ def main():
     model.eval()
 
     options = mp.tasks.vision.HandLandmarkerOptions(
-        base_options=mp.tasks.BaseOptions(
+        base_options=mp.tasks.BaseOptions(   
             model_asset_path=str(LANDMARKER_PATH)
         ),
         running_mode=mp.tasks.vision.RunningMode.VIDEO,
@@ -168,6 +227,14 @@ def main():
     timestamp_ms = 0
     previous_right_gesture = None
     previous_left_pinch = None
+    right_candidate = None
+    right_candidate_since = None
+    left_candidate = None
+    left_candidate_since = None
+    prediction_history = {
+        "Left": deque(maxlen=SMOOTHING_WINDOW),
+        "Right": deque(maxlen=SMOOTHING_WINDOW),
+    }
     with mp.tasks.vision.HandLandmarker.create_from_options(options) as landmarker:
         while True:
             success, frame = camera.read()
@@ -183,21 +250,48 @@ def main():
             timestamp_ms += 33
 
             hand_states = {}
+            detected_sides = set()
             for index, hand_landmarks in enumerate(result.hand_landmarks):
                 handedness = result.handedness[index][0].category_name
+                detected_sides.add(handedness)
                 class_id, confidence = predict_hand(model, hand_landmarks)
-                class_name = CLASSES.get(class_id, f"class_{class_id}")
-                hand_states[handedness] = {
-                    "name": class_name,
-                    "confidence": confidence,
-                    "landmarks": hand_landmarks,
-                }
+                stable_class_id = smooth_prediction(
+                    prediction_history[handedness],
+                    class_id,
+                    confidence,
+                )
+                if stable_class_id is not None:
+                    class_name = CLASSES.get(
+                        stable_class_id,
+                        f"class_{stable_class_id}",
+                    )
+                    hand_states[handedness] = {
+                        "name": class_name,
+                        "confidence": confidence,
+                        "landmarks": hand_landmarks,
+                    }
                 draw_hand(frame, hand_landmarks)
 
-            previous_right_gesture, previous_left_pinch = handle_actions(
+            for side in ("Left", "Right"):
+                if side not in detected_sides:
+                    prediction_history[side].clear()
+
+            (
+                previous_right_gesture,
+                previous_left_pinch,
+                right_candidate,
+                right_candidate_since,
+                left_candidate,
+                left_candidate_since,
+            ) = handle_actions(
                 hand_states,
                 previous_right_gesture,
                 previous_left_pinch,
+                right_candidate,
+                right_candidate_since,
+                left_candidate,
+                left_candidate_since,
+                time.monotonic(),
             )
 
             if not hand_states:
@@ -228,8 +322,8 @@ def main():
             )
             cv2.imshow("Gesture Prediction", frame)
             
-
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord('q') or key==ord('Q'):
                 break
 
     camera.release()

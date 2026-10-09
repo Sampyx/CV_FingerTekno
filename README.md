@@ -51,3 +51,8 @@ training a gesture classifier. For better robustness, collect examples with
 both physical hands and different orientations, then retrain. Do not combine
 left/right into the class labels unless left and right should perform
 different gestures.
+
+The predictor is organized into separate sections for model loading, landmark
+detection, prediction smoothing, gesture stability, and action handling. Edit
+`right_hand_action()` for sound-loop actions and `update_left_hand()` for
+equalizer or pitch mappings.

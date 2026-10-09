@@ -11,11 +11,19 @@ Copy the trained `gesture_classifier.pth` file into this project folder, next to
 python -m pip install torch pandas numpy scikit-learn mediapipe opencv-python
 ```
 
-Then start the webcam prediction:
+Add one `.ogg`, `.wav`, or `.mp3` file to each relevant folder under
+`Sounds/tracks` (`thumb`, `index`, `middle`, `ring`, or `pinky`), then start the
+webcam prediction:
 
 ```powershell
 python predict_gesture.py
 ```
+
+When a finger gesture is held long enough, its track is queued and starts on
+the next beat of the shared 120 BPM clock. Tracks play on independent mixer
+channels, so multiple finger tracks can overlap. The track files should use
+the same BPM if they are looped together; the mixer synchronizes their start
+point but does not time-stretch audio.
 
 Show one or two hands to the camera. Each hand is classified independently and
 MediaPipe labels it as `Left` or `Right`. Press `q` to quit.

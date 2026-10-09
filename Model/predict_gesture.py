@@ -1,3 +1,4 @@
+import sys
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -10,6 +11,10 @@ import torch.nn as nn
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from Sounds import mixing
+
 MODEL_PATH = PROJECT_ROOT / "Model" / "gesture_classifier3_0.pth"
 LANDMARKER_PATH = PROJECT_ROOT / "DataSet" / "hand_landmarker.task"
 CAMERA_INDEX = 0
@@ -150,16 +155,25 @@ def smooth_value(current, previous):
 
 
 def right_hand_action(gesture):
-    actions = {
-        "thumbs_down": "stop all sound loops",
-        "index_down": "select or start the index_down sound loop",
-        "middle_down": "select or start the middle_down sound loop",
-        "ring_down": "select or start the ring_down sound loop",
-        "pinky_down": "select or start the pinky_down sound loop",
+    finger_tracks = {
+        "thumbs_down": "thumb",
+        "index_down": "index",
+        "middle_down": "middle",
+        "ring_down": "ring",
+        "pinky_down": "pinky",
     }
-    action = actions.get(gesture)
-    if action:
-        print(f"Action: {action}")
+    if gesture == "thumbs_down":
+        mixing.stop_all()
+        print("Action: stopped all sound loops")
+        return
+
+    finger = finger_tracks.get(gesture)
+    if finger is None:
+        return
+
+    started = mixing.toggle_finger_sound(finger)
+    action = "queued" if started else "stopped"
+    print(f"Action: {action} {finger} sound")
 
 
 def update_right_hand(state, right_state, now):
@@ -350,6 +364,7 @@ def main():
                 controller_state,
                 time.monotonic(),
             )
+            mixing.update()
 
             if not hand_states:
                 prediction_text = "Show one or two hands"

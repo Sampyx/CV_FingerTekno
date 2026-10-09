@@ -34,6 +34,17 @@ keeps separate state for each side:
 - A left-hand `pinch` is the place to send an equalizer parameter to the audio
   engine. The current script prints these events; replace the two print
   statements in `handle_actions` with calls to your audio code.
+- An action is accepted only after the same confident gesture has been held for
+  one second. A brief prediction change resets the timer.
+- Predictions are also smoothed over seven frames using a majority vote.
+  Low-confidence frames are treated as uncertain instead of immediately
+  changing the gesture.
+- The left-pinch value is relative to where the pinch started: the starting
+  position is `0.0`, moving right produces a positive value, and moving left
+  produces a negative value.
+- The same relative value is now available on both axes: `x=0.0, y=0.0` at
+  pinch start. Moving down produces a positive `y` value; moving up produces a
+  negative `y` value because image coordinates increase downward.
 
 The hand collector currently uses `num_hands=1`, which is sufficient for
 training a gesture classifier. For better robustness, collect examples with

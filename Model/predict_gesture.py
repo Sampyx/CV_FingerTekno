@@ -25,6 +25,9 @@ CLASSES = {
 GESTURE_HOLD_SECONDS = 0.5  # Time in seconds to hold a gesture before triggering an action
 SMOOTHING_WINDOW = 7
 MIN_PREDICTION_CONFIDENCE = 0.65
+PINCH_SMOOTHING_ALPHA = 0.15
+PINCH_UPDATE_THRESHOLD = 0.005
+
 
 
 class GestureClassifier(nn.Module):
@@ -111,6 +114,8 @@ def handle_actions(
     hand_states,
     previous_right_gesture,
     previous_left_pinch,
+    left_pinch_start_x,
+    left_pinch_start_y,
     right_candidate,
     right_candidate_since,
     left_candidate,
@@ -156,33 +161,62 @@ def handle_actions(
     if left_gesture != left_candidate:
         left_candidate = left_gesture
         left_candidate_since = now
+        if left_gesture == "pinch":
+            thumb_tip = left_state["landmarks"][4]
+            index_tip = left_state["landmarks"][8]
+            left_pinch_start_y = (thumb_tip.y + index_tip.y) / 2
+            left_pinch_start_x = (thumb_tip.x + index_tip.x) / 2
+        else:
+            left_pinch_start_x = None
+            left_pinch_start_y = None
 
-    left_pinch_is_stable = ( 
-                            
+    left_pinch_is_stable = (
         left_gesture == "pinch"
+        and left_pinch_start_x is not None
+        and left_pinch_start_y is not None
         and left_candidate_since is not None
         and now - left_candidate_since >= GESTURE_HOLD_SECONDS
     )
     if left_pinch_is_stable:
-        thumb_tip = left_state["landmarks"][4] 
+        thumb_tip = left_state["landmarks"][4]
         index_tip = left_state["landmarks"][8]
-        pinch_center_x = (thumb_tip.x + index_tip.x) / 2 
+        current_pinch_x = (thumb_tip.x + index_tip.x) / 2
+        current_pinch_y = (thumb_tip.y + index_tip.y) / 2
+        raw_pinch_x = current_pinch_x - left_pinch_start_x
+        raw_pinch_y = -1 * (current_pinch_y - left_pinch_start_y)
+        if previous_left_pinch is None:
+            pinch_value = (raw_pinch_x, raw_pinch_y)
+        else:
+            pinch_value = (
+                PINCH_SMOOTHING_ALPHA * raw_pinch_x
+                + (1 - PINCH_SMOOTHING_ALPHA) * previous_left_pinch[0],
+                PINCH_SMOOTHING_ALPHA * raw_pinch_y
+                + (1 - PINCH_SMOOTHING_ALPHA) * previous_left_pinch[1],
+            )
         if (
             previous_left_pinch is None
-            or abs(pinch_center_x - previous_left_pinch) >= 0.02
+            or max(
+                abs(pinch_value[0] - previous_left_pinch[0]),
+                abs(pinch_value[1] - previous_left_pinch[1]),
+            ) >= PINCH_UPDATE_THRESHOLD
         ):
-           #Handle the left pinch gesture action here (e.g., adjust volume)
             print(
-                f"Left pinch parameter: {pinch_center_x:.2f} "
+                f"Left pinch parameter: x={pinch_value[0]:+.3f}, "
+                f"y={pinch_value[1]:+.3f} "
                 "(map this value to your equalizer)"
             )
-        previous_left_pinch = pinch_center_x
+        previous_left_pinch = pinch_value
     else:
         previous_left_pinch = None
+        if left_gesture != "pinch":
+            left_pinch_start_x = None
+            left_pinch_start_y = None
 
     return (
         previous_right_gesture,
         previous_left_pinch,
+        left_pinch_start_x,
+        left_pinch_start_y,
         right_candidate,
         right_candidate_since,
         left_candidate,
@@ -227,6 +261,8 @@ def main():
     timestamp_ms = 0
     previous_right_gesture = None
     previous_left_pinch = None
+    left_pinch_start_x = None
+    left_pinch_start_y = None
     right_candidate = None
     right_candidate_since = None
     left_candidate = None
@@ -279,6 +315,8 @@ def main():
             (
                 previous_right_gesture,
                 previous_left_pinch,
+                left_pinch_start_x,
+                left_pinch_start_y,
                 right_candidate,
                 right_candidate_since,
                 left_candidate,
@@ -287,6 +325,8 @@ def main():
                 hand_states,
                 previous_right_gesture,
                 previous_left_pinch,
+                left_pinch_start_x,
+                left_pinch_start_y,
                 right_candidate,
                 right_candidate_since,
                 left_candidate,

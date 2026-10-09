@@ -39,6 +39,12 @@ keeps separate state for each side:
 - Predictions are also smoothed over seven frames using a majority vote.
   Low-confidence frames are treated as uncertain instead of immediately
   changing the gesture.
+- The left-pinch value is relative to where the pinch started: the starting
+  position is `0.0`, moving right produces a positive value, and moving left
+  produces a negative value.
+- The same relative value is now available on both axes: `x=0.0, y=0.0` at
+  pinch start. Moving down produces a positive `y` value; moving up produces a
+  negative `y` value because image coordinates increase downward.
 
 The hand collector currently uses `num_hands=1`, which is sufficient for
 training a gesture classifier. For better robustness, collect examples with

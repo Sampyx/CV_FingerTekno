@@ -33,8 +33,7 @@ CLASSES = {
 GESTURE_HOLD_SECONDS = 0.5
 SMOOTHING_WINDOW = 7
 MIN_PREDICTION_CONFIDENCE = 0.65
-PINCH_SMOOTHING_ALPHA = 0.15
-PINCH_UPDATE_THRESHOLD = 0.005
+CROSS_SIZE_PX = 90
 
 
 class GestureClassifier(nn.Module):
@@ -58,8 +57,9 @@ class GestureClassifier(nn.Module):
 @dataclass
 class ControllerState:
     right_gesture: str | None = None
-    left_pinch_value: tuple[float, float] | None = None
     left_pinch_start: tuple[float, float] | None = None
+    left_pinch_position: tuple[float, float] | None = None
+    pinch_directions: dict[str, float] | None = None
     right_candidate: str | None = None
     right_candidate_since: float | None = None
     left_candidate: str | None = None
@@ -140,20 +140,6 @@ def pinch_position(landmarks):
     )
 
 
-def relative_pinch_value(current, start):
-    return current[0] - start[0], -(current[1] - start[1])
-
-
-def smooth_value(current, previous):
-    if previous is None:
-        return current
-    return tuple(
-        PINCH_SMOOTHING_ALPHA * current[index]
-        + (1 - PINCH_SMOOTHING_ALPHA) * previous[index]
-        for index in (0, 1)
-    )
-
-
 def right_hand_action(gesture):
     finger_tracks = {
         "thumbs_down": "thumb",
@@ -162,11 +148,6 @@ def right_hand_action(gesture):
         "ring_down": "ring",
         "pinky_down": "pinky",
     }
-    if gesture == "thumbs_down":
-        mixing.stop_all()
-        print("Action: stopped all sound loops")
-        return
-
     finger = finger_tracks.get(gesture)
     if finger is None:
         return
@@ -218,41 +199,89 @@ def update_left_hand(state, left_state, now):
             else None
         )
 
-    pinch_is_stable = (
-        left_gesture == "pinch"
-        and state.left_pinch_start is not None
-        and state.left_candidate_since is not None
-        and now - state.left_candidate_since >= GESTURE_HOLD_SECONDS
-    )
-    if not pinch_is_stable:
-        state.left_pinch_value = None
-        if left_gesture != "pinch":
-            state.left_pinch_start = None
-        return
-
-    current_position = pinch_position(left_state["landmarks"])
-    raw_value = relative_pinch_value(current_position, state.left_pinch_start)
-    previous_value = state.left_pinch_value
-    state.left_pinch_value = smooth_value(raw_value, previous_value)
-    if state.left_pinch_value is None:
-        return
-
-    value_changed = (
-        previous_value is None
-        or max(
-            abs(state.left_pinch_value[0] - previous_value[0]),
-            abs(state.left_pinch_value[1] - previous_value[1]),
+    if left_gesture != "pinch":
+        state.left_pinch_start = None
+        state.left_pinch_position = None
+        state.pinch_directions = None
+        mixing.set_effect_controls(
+            echo_up=0.0,
+            flanger_down=0.0,
+            filter_right=0.0,
+            filter_left=0.0,
         )
-        >= PINCH_UPDATE_THRESHOLD
-    )
-    if not value_changed:
         return
 
-    print(
-        f"Left pinch parameter: x={state.left_pinch_value[0]:+.3f}, "
-        f"y={state.left_pinch_value[1]:+.3f} "
-        "(map this value to your equalizer)"
+    state.left_pinch_position = pinch_position(left_state["landmarks"])
+
+
+def draw_pinch_reference_cross(frame, state, now):
+    if (
+        state.left_candidate != "pinch"
+        or state.left_pinch_start is None
+        or state.left_candidate_since is None
+        or now - state.left_candidate_since < GESTURE_HOLD_SECONDS
+    ):
+        state.pinch_directions = None
+        return
+
+    height, width = frame.shape[:2]
+    center = (
+        int(state.left_pinch_start[0] * width),
+        int(state.left_pinch_start[1] * height),
     )
+    current = state.left_pinch_position
+    if current is not None:
+        delta_x = (current[0] - state.left_pinch_start[0]) * width
+        delta_y = (current[1] - state.left_pinch_start[1]) * height
+        state.pinch_directions = {
+            "right": max(0.0, min(1.0, delta_x / CROSS_SIZE_PX)),
+            "left": max(0.0, min(1.0, -delta_x / CROSS_SIZE_PX)),
+            "down": max(0.0, min(1.0, delta_y / CROSS_SIZE_PX)),
+            "up": max(0.0, min(1.0, -delta_y / CROSS_SIZE_PX)),
+        }
+    else:
+        state.pinch_directions = None
+
+    if state.pinch_directions is not None:
+        mixing.set_effect_controls(
+            echo_up=state.pinch_directions["up"],
+            flanger_down=state.pinch_directions["down"],
+            filter_right=state.pinch_directions["right"],
+            filter_left=state.pinch_directions["left"],
+        )
+
+    cross_size = CROSS_SIZE_PX
+    cross_color = (0, 0, 255)
+    cv2.line(
+        frame,
+        (center[0] - cross_size, center[1]),
+        (center[0] + cross_size, center[1]),
+        cross_color,
+        2,
+    )
+    cv2.line(
+        frame,
+        (center[0], center[1] - cross_size),
+        (center[0], center[1] + cross_size),
+        cross_color,
+        2,
+    )
+    cv2.circle(frame, center, 4, cross_color, -1)
+    if state.pinch_directions is not None:
+        cv2.putText(
+            frame,
+            (
+                f"R {state.pinch_directions['right']:.2f} "
+                f"L {state.pinch_directions['left']:.2f} "
+                f"D {state.pinch_directions['down']:.2f} "
+                f"U {state.pinch_directions['up']:.2f}"
+            ),
+            (center[0] + cross_size + 8, center[1] - cross_size),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.45,
+            cross_color,
+            1,
+        )
 
 
 def update_actions(hand_states, state, now):
@@ -359,10 +388,16 @@ def main():
             )
             timestamp_ms += 33
 
+            frame_time = time.monotonic()
             update_actions(
                 hand_states,
                 controller_state,
-                time.monotonic(),
+                frame_time,
+            )
+            draw_pinch_reference_cross(
+                frame,
+                controller_state,
+                frame_time,
             )
             mixing.update()
 

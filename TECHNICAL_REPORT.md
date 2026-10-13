@@ -16,10 +16,10 @@ logarithmic low-pass filter. Audio is scheduled on the next four-beat bar of a
 shared 150 BPM clock and rendered through independent mixer channels.
 
 The repository currently demonstrates the complete implementation and contains
-7,766 labeled samples. It does not yet contain a reproducible record of
-classification metrics, end-to-end latency, or user-study results. Accordingly,
-this report separates implemented facts from the experiments and result tables
-that should be completed for a scientific paper.
+7,766 labeled samples. Three initial classifier validation runs are available,
+while end-to-end latency, musical synchronization, and user-study results still
+need to be measured. Accordingly, this report separates measured validation
+results from experiments that should be completed for a scientific paper.
 
 **Keywords:** hand gesture recognition, human-computer interaction, MediaPipe,
 landmark classification, real-time audio, live electronic music, multimodal
@@ -136,10 +136,12 @@ The classifier is an MLP with the following structure:
 | Hidden block 2 | Linear 128 -> 64, BatchNorm, ReLU |
 | Output | Linear 64 -> 7 logits |
 
-The network has approximately 17,287 trainable parameters. Training uses
-cross-entropy loss, AdamW with learning rate `1e-3` and weight decay `1e-4`,
-batch size 32, 40 epochs(CHANGE), and a stratified 80/20 train-validation split with
-random seed 42.
+The network has approximately 17,287 trainable parameters. The baseline
+training configuration uses cross-entropy loss, AdamW with learning rate
+`1e-3` and weight decay `1e-4`, batch size 32, and a stratified 80/20
+train-validation split with random seed 42. The available runs used 40, 50,
+and 100 epochs; the epoch count must be recorded with each experiment rather
+than treated as a fixed property of the model.
 
 ### 3.3 Temporal stabilization
 
@@ -260,17 +262,97 @@ The repository supports the following factual statements:
   four-beat bar quantization at a default 150 BPM.
 
 These are implementation measurements or configuration facts, not performance
-results.
+results. The following training runs now provide an initial validation result
+for the classifier.
 
-### 5.2 Results that should be measured
+### 5.2 Initial classifier results
 
-The following table is a paper-ready template. Values must be filled from
-logged experiments; they should not be estimated from the training loss or
-from visual inspection.
+Three training logs are available. Accuracy below is calculated from the
+reported confusion matrix, while precision, recall, and F1 are copied from the
+classification report. The logs do not include experiment seeds, participant
+identifiers, or a separate held-out test set; therefore, these are validation
+results and should not yet be described as subject-independent generalization.
+
+| Run | Epochs | Validation samples | Final training loss | Accuracy | Macro-F1 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 50 | 639 | 0.0283 | 633/639 = 99.06% | 0.99 |
+| 2 | 40 | 1,423 | 0.0461 | 1,410/1,423 = 99.09% | 0.99 |
+| 3 | 100 | 1,423 | 0.0307 | 1,413/1,423 = 99.30% | 0.99 |
+
+The three runs consistently achieve approximately 99% validation accuracy.
+Run 3 obtains the highest measured accuracy, with seven validation errors out
+of 1,423 samples. Run 2 has 13 errors, and Run 1 has six errors out of 639
+samples. The validation-set sizes differ between Run 1 and Runs 2–3, which
+means the runs should not be treated as a perfectly controlled comparison.
+The lower final training loss in Run 3 is also not sufficient to establish
+better generalization.
+
+#### Run 1: 50 epochs
+
+The first run evaluated 639 validation samples. Its confusion matrix was:
+
+```text
+[[90, 0, 1, 0, 0, 0, 0],
+ [ 0,88, 0, 1, 0, 1, 1],
+ [ 0, 0,91, 0, 0, 0, 0],
+ [ 0, 0, 0,91, 0, 1, 0],
+ [ 0, 0, 0, 0,91, 0, 0],
+ [ 0, 0, 0, 0, 0,90, 1],
+ [ 0, 0, 0, 0, 0, 0,92]]
+```
+
+The classifier achieved 1.00 precision and 0.99 recall for class 0,
+0.99 precision and 1.00 recall for class 2, 1.00 precision and recall for
+class 4, and 0.98 precision and 0.99 recall for class 5. The remaining
+reported class metrics were between 0.97 and 1.00.
+
+#### Run 2: 40 epochs
+
+The second run evaluated 1,423 validation samples:
+
+```text
+[[200, 0, 0, 0, 0, 1, 0],
+ [  0,200, 0, 2, 0, 0, 0],
+ [  0,  1,206, 0, 0, 0, 0],
+ [  0,  0,  1,199, 0, 2, 0],
+ [  0,  0, 0, 1,202, 0, 0],
+ [  0,  0, 0, 0, 0,201, 2],
+ [  1,  0, 0, 0, 2, 0,202]]
+```
+
+Per-class F1 ranged from 0.99 to 1.00. The largest off-diagonal error count
+was two samples, occurring for class 1 predicted as class 3, class 3
+predicted as class 5, class 5 predicted as class 6, and class 6 predicted as
+class 4.
+
+#### Run 3: 100 epochs
+
+The third run evaluated the same reported validation size of 1,423 samples:
+
+```text
+[[200, 0, 0, 0, 0, 1, 0],
+ [  0,201, 0, 1, 0, 0, 0],
+ [  0, 0,206, 1, 0, 0, 0],
+ [  0, 0, 0,201, 0, 1, 0],
+ [  0, 0, 0, 1,202, 0, 0],
+ [  0, 0, 0, 0, 0,201, 2],
+ [  1, 0, 0, 2, 0, 0,202]]
+```
+
+Per-class F1 ranged from 0.99 to 1.00. The largest observed confusion was
+class 6 predicted as class 3, with two samples. These errors are small in the
+random validation split, but they do not demonstrate robustness to unseen
+people, camera viewpoints, lighting, or temporal transitions.
+
+### 5.3 Results that should still be measured
+
+The following table remains necessary for a complete paper. Values must be
+obtained from logged experiments; they should not be estimated from the
+training loss or from visual inspection.
 
 | Experiment | Metric | Result to report |
 |---|---|---|
-| Random stratified split | Accuracy, macro-F1 | `mean +/- 95% CI` over repeated seeds |
+| Random stratified split | Accuracy, macro-F1 | Current initial result: approximately 99%; repeat over documented seeds |
 | Grouped subject/session split | Accuracy, macro-F1 | `mean +/- 95% CI` |
 | Per-class recognition | Precision, recall, F1 | One row per gesture |
 | Confusion analysis | Normalized confusion matrix | Seven-by-seven matrix |
@@ -319,10 +401,9 @@ image pixels, so the effective control sensitivity changes with camera
 distance.
 
 The 0.5 s hold duration is a design parameter, not an experimentally validated
-human-factors optimum. Similarly, the README's general description of a
-one-second hold is not the current implementation: the executable predictor
-uses `GESTURE_HOLD_SECONDS = 0.5`. The paper should report the executable
-value unless the code and experiments are changed together.
+human-factors optimum. The executable predictor uses
+`GESTURE_HOLD_SECONDS = 0.5`, and this value should remain synchronized across
+the paper, README, and code.
 
 Finally, the current audio implementation requires tracks to be prepared at
 the output sample rate and compatible BPM. It synchronizes start points but

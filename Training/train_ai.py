@@ -93,7 +93,7 @@ def train_model():
             break
     """
     # Training Loop
-    epochs = 40
+    epochs = 100
     print("Starting training...")
     for epoch in range(epochs):
         model.train()

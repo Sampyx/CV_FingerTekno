@@ -279,7 +279,7 @@ def stop_finger_sound(finger: str) -> None:
         ]
         _active_tracks.pop(finger, None)
 
-
+# Toggle the state of a finger sound. If the sound is currently queued or active, it will be stopped. If it is not currently queued or active, it will be played.
 def toggle_finger_sound(finger: str, *, bpm: float | None = None) -> bool:
     with _state_lock:
         is_queued = any(item[1] == finger for item in _pending_sounds)

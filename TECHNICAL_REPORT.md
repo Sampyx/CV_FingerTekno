@@ -140,8 +140,12 @@ The network has approximately 17,287 trainable parameters. The baseline
 training configuration uses cross-entropy loss, AdamW with learning rate
 `1e-3` and weight decay `1e-4`, batch size 32, and a stratified 80/20
 train-validation split with random seed 42. The available runs used 40, 50,
-and 100 epochs; the epoch count must be recorded with each experiment rather
-than treated as a fixed property of the model.
+and 100 epochs. The latest run used 100 epochs and the full dataset described
+in Section 4.1. The first two runs used approximately 200 fewer samples per
+class than the final dataset, so their results are not directly controlled
+comparisons with the latest run. The epoch count and dataset version must be
+recorded with each experiment rather than treated as fixed properties of the
+model.
 
 ### 3.3 Temporal stabilization
 
@@ -273,19 +277,21 @@ classification report. The logs do not include experiment seeds, participant
 identifiers, or a separate held-out test set; therefore, these are validation
 results and should not yet be described as subject-independent generalization.
 
-| Run | Epochs | Validation samples | Final training loss | Accuracy | Macro-F1 |
-|---|---:|---:|---:|---:|---:|
-| 1 | 50 | 639 | 0.0283 | 633/639 = 99.06% | 0.99 |
-| 2 | 40 | 1,423 | 0.0461 | 1,410/1,423 = 99.09% | 0.99 |
-| 3 | 100 | 1,423 | 0.0307 | 1,413/1,423 = 99.30% | 0.99 |
+| Run | Dataset version | Epochs | Validation samples | Final training loss | Accuracy | Macro-F1 |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Reduced, approximately 200 fewer samples/class | 50 | 639 | 0.0283 | 633/639 = 99.06% | 0.99 |
+| 2 | Reduced, approximately 200 fewer samples/class | 40 | 1,423 | 0.0461 | 1,410/1,423 = 99.09% | 0.99 |
+| 3 | Full current dataset | 100 | 1,423 | 0.0307 | 1,413/1,423 = 99.30% | 0.99 |
 
 The three runs consistently achieve approximately 99% validation accuracy.
-Run 3 obtains the highest measured accuracy, with seven validation errors out
-of 1,423 samples. Run 2 has 13 errors, and Run 1 has six errors out of 639
-samples. The validation-set sizes differ between Run 1 and Runs 2–3, which
-means the runs should not be treated as a perfectly controlled comparison.
-The lower final training loss in Run 3 is also not sufficient to establish
-better generalization.
+Run 3 is the latest and longest run: it used 100 epochs and the full current
+dataset, obtaining the highest measured accuracy with seven validation errors
+out of 1,423 samples. Run 2 used 40 epochs and Run 1 used 50 epochs; both were
+trained with approximately 200 fewer samples per class than the final dataset.
+The validation-set sizes and dataset versions therefore differ, so these runs
+should not be treated as a perfectly controlled comparison. The lower final
+training loss in Run 3 is also not sufficient to establish better
+generalization.
 
 #### Run 1: 50 epochs
 

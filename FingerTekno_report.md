@@ -557,3 +557,113 @@ usability study specified above.
    Vision.” *International Journal of Computer Applications*, 2014.
 5. Wobbrock, J. O., Morris, M. R., and Wilson, A. D. “User-Defined Gestures
    for Surface Computing.” *CHI*, 2009.
+
+Training full dataset 50 epochs / Random seed 42
+   
+Starting training...
+Epoch [10/50] - Loss: 0.1249
+Epoch [20/50] - Loss: 0.1037
+Epoch [30/50] - Loss: 0.0784
+Epoch [40/50] - Loss: 0.0656
+Epoch [50/50] - Loss: 0.0681
+
+--- Validation Performance ---
+              precision    recall  f1-score   support
+
+           0       0.99      0.98      0.98       220
+           1       1.00      0.96      0.98       222
+           2       0.99      0.99      0.99       221
+           3       1.00      0.98      0.99       224
+           4       0.99      1.00      0.99       223
+           5       0.96      1.00      0.98       223
+           6       0.99      1.00      0.99       221
+
+    accuracy                           0.99      1554
+   macro avg       0.99      0.99      0.99      1554
+weighted avg       0.99      0.99      0.99      1554
+
+Confusion Matrix:
+ [[216   0   0   0   0   4   0]
+ [  0 214   2   1   0   3   2]
+ [  1   0 219   0   1   0   0]
+ [  0   0   1 219   2   2   0]
+ [  0   0   0   0 223   0   0]
+ [  1   0   0   0   0 222   0]
+ [  1   0   0   0   0   0 220]]
+Model saved to 'gesture_classifier.pth'
+
+Final epoch 100 - seed 2004 
+tarting training...
+Epoch [10/100] - Loss: 0.1220
+Epoch [20/100] - Loss: 0.1031
+Epoch [30/100] - Loss: 0.0754
+Epoch [40/100] - Loss: 0.0634
+Epoch [50/100] - Loss: 0.0648
+Epoch [60/100] - Loss: 0.0639
+Epoch [70/100] - Loss: 0.0621
+Epoch [80/100] - Loss: 0.0444
+Epoch [90/100] - Loss: 0.0438
+Epoch [100/100] - Loss: 0.0590
+
+--- Validation Performance ---
+              precision    recall  f1-score   support
+
+           0       1.00      0.98      0.99       220
+           1       1.00      0.99      0.99       222
+           2       0.99      0.99      0.99       221
+           3       0.99      0.99      0.99       224
+           4       1.00      1.00      1.00       223
+           5       0.98      1.00      0.99       223
+           6       0.99      1.00      1.00       221
+
+    accuracy                           0.99      1554
+   macro avg       0.99      0.99      0.99      1554
+weighted avg       0.99      0.99      0.99      1554
+
+Confusion Matrix:
+ [[215   0   0   1   0   4   0]
+ [  0 220   1   0   0   0   1]
+ [  0   1 218   2   0   0   0]
+ [  1   0   1 222   0   0   0]
+ [  0   0   0   0 223   0   0]
+ [  0   0   0   0   0 222   1]
+ [  0   0   0   0   0   0 221]]
+Model saved to 'gesture_classifier.pth'
+
+FInal epoch 100 -seed 727
+tarting training...
+Epoch [10/100] - Loss: 0.1395
+Epoch [20/100] - Loss: 0.1073
+Epoch [30/100] - Loss: 0.0955
+Epoch [40/100] - Loss: 0.0621
+Epoch [50/100] - Loss: 0.0622
+Epoch [60/100] - Loss: 0.0705
+Epoch [70/100] - Loss: 0.0505
+Epoch [80/100] - Loss: 0.0465
+Epoch [90/100] - Loss: 0.0418
+Epoch [100/100] - Loss: 0.0381
+
+--- Validation Performance ---
+              precision    recall  f1-score   support
+
+           0       1.00      0.99      0.99       220
+           1       1.00      0.98      0.99       222
+           2       0.97      0.99      0.98       221
+           3       1.00      0.98      0.99       224
+           4       1.00      0.99      1.00       223
+           5       0.96      1.00      0.98       223
+           6       1.00      1.00      1.00       221
+
+    accuracy                           0.99      1554
+   macro avg       0.99      0.99      0.99      1554
+weighted avg       0.99      0.99      0.99      1554
+
+Confusion Matrix:
+ [[217   0   0   0   0   3   0]
+ [  0 217   3   0   0   2   0]
+ [  0   1 219   0   0   1   0]
+ [  0   0   3 219   0   2   0]
+ [  0   0   0   1 221   1   0]
+ [  0   0   0   0   0 223   0]
+ [  0   0   0   0   0   0 221]]
+Model saved to 'gesture_classifier.pth'

@@ -55,7 +55,8 @@ Pinch movement controls the live pedalboard effects:
 - Moving right opens the low-pass filter from 200 Hz to 18 kHz; moving left
   closes it. The cutoff uses a logarithmic scale so both directions are
   audible.
-- Releasing the pinch resets the effects to dry audio with a neutral filter.
+- Releasing the pinch resets the effects to dry audio with the low-pass filter
+  off (full-range).
 
 Show one or two hands to the camera. Each hand is classified independently and
 MediaPipe labels it as `Left` or `Right`. Press `q` to quit.
@@ -90,6 +91,5 @@ The predictor is organized into separate sections for model loading, landmark
 detection, prediction smoothing, gesture stability, and action handling. Edit
 `right_hand_action()` for sound-loop actions and `update_left_hand()` for
 pinch-effect behavior.
-
 
 

@@ -459,6 +459,20 @@ The third run evaluated the same reported validation size of 1,423 samples:
  [  0, 0, 0, 0, 0,201, 2],
  [  1, 0, 0, 2, 0, 0,202]]
 ```
+--- Validation Performance ---
+              precision    recall  f1-score   support
+
+           0       1.00      1.00      1.00       201
+           1       1.00      1.00      1.00       202
+           2       1.00      1.00      1.00       207
+           3       0.98      1.00      0.99       202
+           4       1.00      1.00      1.00       203
+           5       0.99      0.99      0.99       203
+           6       0.99      0.99      0.99       205
+
+    accuracy                           0.99      1423
+   macro avg       0.99      0.99      0.99      1423
+weighted avg       0.99      0.99      0.99      1423
 
 Per-class F1 ranged from 0.99 to 1.00. The largest observed confusion was
 class 6 predicted as class 3, with two samples. These errors are small in the

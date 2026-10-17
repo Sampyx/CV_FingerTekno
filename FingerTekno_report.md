@@ -464,24 +464,27 @@ Per-class F1 ranged from 0.99 to 1.00. The largest observed confusion was
 class 6 predicted as class 3, with two samples. These errors are small in the
 random validation split.
 
-### 5.3 Results that should still be measured - ()
+### 5.3 Evaluation status and remaining measurements
 
-The following table remains necessary for a complete paper. Values must be
-obtained from logged experiments; they should not be estimated from the
-training loss or from visual inspection.
+The repeated full-dataset runs now provide the random-split classifier
+results. The following table summarizes those results and identifies the
+measurements that remain necessary for a complete paper. Values must be
+obtained from logged experiments; they should not be estimated from training
+loss or visual inspection.
 
 | Experiment | Metric | Result to report |
 |---|---|---|
-| Random stratified split | Accuracy, macro-F1 | Current initial result: approximately 99%; repeat over documented seeds |
-| Per-class recognition | Precision, recall, F1 | One row per gesture |
-| Confusion analysis | Normalized confusion matrix | Seven-by-seven matrix |
+| Random stratified split | Accuracy, macro-F1 | Accuracy: 98.91% ± 0.26 percentage points; macro-F1: 0.9891 ± 0.0026 |
+| Per-class recognition | Precision, recall, F1 | Reported as mean ± SD in the repeated full-dataset results |
+| Confusion analysis | Normalized confusion matrix | Seven-by-seven matrices reported for each run |
+| Grouped subject/session split | Accuracy, macro-F1 | Still required for unseen-participant/session generalization |
 
 Useful figures are: (1) the pipeline diagram, (2) the normalized confusion
 matrix, (3) a latency cumulative-distribution plot, (4) scheduled-versus-
 actual audio onset error, (5) CPU load versus active tracks, and (6) a
 participant task-success plot.
 
-### 5.4 Recommended ablations -- (Levare) 
+### 5.4 Recommended ablations
 
 To establish which design decisions matter, compare:
 
@@ -496,6 +499,39 @@ To establish which design decisions matter, compare:
 The primary comparison should use grouped test data and include both
 recognition quality and interaction-level metrics. A higher frame accuracy is
 not sufficient if it increases accidental musical triggers.
+
+### 5.5 Repeated full-dataset results
+
+Three additional runs used the full dataset and the same 80/20 validation
+protocol, with training seeds 42, 2004, and 727. The validation confusion
+matrices contain 1,554 samples in each run. Accuracy and per-class F1 were
+recomputed from the reported confusion matrices; the standard deviations below
+are sample standard deviations across the three runs.
+
+| Run | Epochs | Seed | Final training loss | Correct / total | Accuracy | Macro-F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| 4 | 50 | 42 | 0.0681 | 1,533 / 1,554 | 98.65% | 0.9865 |
+| 5 | 100 | 2004 | 0.0590 | 1,541 / 1,554 | 99.16% | 0.9916 |
+| 6 | 100 | 727 | 0.0381 | 1,537 / 1,554 | 98.91% | 0.9891 |
+| **Mean ± SD** | — | — | **0.0551 ± 0.0154** | — | **98.91% ± 0.26 percentage points** | **0.9891 ± 0.0026** |
+
+The mean per-class F1 scores were:
+
+| Class | Mean F1 ± SD |
+|---:|---:|
+| 0 | 0.988 ± 0.005 |
+| 1 | 0.987 ± 0.006 |
+| 2 | 0.986 ± 0.004 |
+| 3 | 0.987 ± 0.001 |
+| 4 | 0.996 ± 0.003 |
+| 5 | 0.982 ± 0.006 |
+| 6 | 0.996 ± 0.003 |
+
+Across these runs, class 5 had the lowest mean F1, while classes 4 and 6
+had the highest. The results are consistent with the earlier validation
+experiments, but they remain row-level random-split results. Because samples
+from the same recording may be correlated, they do not establish
+generalization to unseen participants or recording sessions.
 
 ### 5.8 User interaction study
 
@@ -558,6 +594,8 @@ usability study specified above.
 5. Wobbrock, J. O., Morris, M. R., and Wilson, A. D. “User-Defined Gestures
    for Surface Computing.” *CHI*, 2009.
 
+
+## Training logs used for the reported results
 Training full dataset 50 epochs / Random seed 42
    
 Starting training...

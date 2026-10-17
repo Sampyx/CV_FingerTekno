@@ -498,21 +498,6 @@ matrix, (3) a latency cumulative-distribution plot, (4) scheduled-versus-
 actual audio onset error, (5) CPU load versus active tracks, and (6) a
 participant task-success plot.
 
-### 5.4 Recommended ablations
-
-To establish which design decisions matter, compare:
-
-1. raw frame-level argmax versus seven-frame majority voting;
-2. no hold timer versus the 0.5 s hold timer;
-3. wrist translation normalization versus raw landmarks;
-4. wrist normalization versus translation plus scale normalization;
-5. MLP widths and parameter counts;
-6. one-hand versus two-hand operation;
-7. immediate audio triggering versus next-bar quantization.
-
-The primary comparison should use grouped test data and include both
-recognition quality and interaction-level metrics. A higher frame accuracy is
-not sufficient if it increases accidental musical triggers.
 
 ### 5.5 Repeated full-dataset results
 

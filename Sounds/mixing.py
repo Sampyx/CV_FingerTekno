@@ -33,6 +33,7 @@ _active_tracks: dict[str, "_ActiveTrack"] = {}
 _echo_amount = 0.0
 _flanger_amount = 0.0
 _filter_open = 0.5
+_filter_enabled = False
 FILTER_MIN_HZ = 200.0
 FILTER_MAX_HZ = 18000.0
 
@@ -123,10 +124,13 @@ def _apply_controls(effects: Pedalboard) -> None:
     flanger.depth = 0.85 * _flanger_amount
     flanger.feedback = 0.5 * _flanger_amount
     flanger.mix = 0.8 * _flanger_amount
-    lowpass.cutoff_frequency_hz = (
-        FILTER_MIN_HZ
-        * (FILTER_MAX_HZ / FILTER_MIN_HZ) ** _filter_open
-    )
+    if _filter_enabled:
+        lowpass.cutoff_frequency_hz = (
+            FILTER_MIN_HZ
+            * (FILTER_MAX_HZ / FILTER_MIN_HZ) ** _filter_open
+        )
+    else:
+        lowpass.cutoff_frequency_hz = FILTER_MAX_HZ
 
 
 def _audio_callback(
@@ -243,15 +247,15 @@ def set_effect_controls(
     filter_right: float,
     filter_left: float,
 ) -> None:
-    """Apply pinch directions to echo, flanger-style chorus, and filter."""
-    global _echo_amount, _flanger_amount, _filter_open
+    """Apply pinch directions to effects; zero horizontal control bypasses LPF."""
+    global _echo_amount, _flanger_amount, _filter_open, _filter_enabled
     with _state_lock:
         _echo_amount = max(0.0, min(1.0, echo_up))
         _flanger_amount = max(0.0, min(1.0, flanger_down))
-        _filter_open = max(
-            0.0,
-            min(1.0, 0.5 + 0.5 * (filter_right - filter_left)),
-        )
+        right = max(0.0, min(1.0, filter_right))
+        left = max(0.0, min(1.0, filter_left))
+        _filter_enabled = not (right == 0.0 and left == 0.0)
+        _filter_open = max(0.0, min(1.0, 0.5 + 0.5 * (right - left)))
 
 
 def play_finger_sound(finger: str, *, bpm: float | None = None) -> None:

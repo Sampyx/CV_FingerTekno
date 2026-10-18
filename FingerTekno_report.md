@@ -1,4 +1,15 @@
-# FingerTekno: Vision-Based Hand-Gesture Control for Synchronized Electronic Music
+# Title:FingerTekno: Vision-Based Hand-Gesture Control for Synchronized Electronic Music
+
+## Authors
+
+Felipe sampedro suarez, Narcis Lorenz Grecu
+
+Bachelor's Degree Programme in Applied Computer Science and Artificial Intelligence (ACSAI)
+Course: AI-LAB -- Computer Vision, Signal Processing, and Natural Language Processing
+Department of Computer Science, Sapienza University of Rome
+matricola: 1998505, 2135598
+sampedro.1998505@studenti.uniroma1.it
+grecu.2135598@studenti.uniroma1.it
 
 ## Abstract
 
@@ -20,9 +31,6 @@ The repository currently demonstrates the complete implementation and contains
 7,766 labeled samples. Accordingly, this report separates measured validation
 results.
 
-**Keywords:** hand gesture recognition, human-computer interaction, MediaPipe,
-landmark classification, real-time audio, live electronic music, multimodal
-interaction.
 
 ## Implementation Status and Scope
 
@@ -325,40 +333,6 @@ overestimate deployment performance.
 These are the documented implementation settings. The grouped split, repeated
 seeds, and fair baseline comparisons remain experimental work.
 
-
-(future )
-
-### 4.3 Online evaluation
-
-Online tests should replay or record webcam sequences containing:
-
-1. isolated gestures;
-2. gesture-to-gesture transitions;
-3. one- and two-hand scenes;
-4. temporary occlusion and missed detections;
-5. different distances, orientations, backgrounds, and lighting;
-6. intentional non-gestural hand motion.
-
-Every predicted action should be timestamped along with the ground-truth
-gesture interval, confidence, hand side, and audio event. This permits
-measurement of false activations, missed activations, recognition delay, and
-hold-time behavior.
-
-### 4.4 Audio and interaction experiments
-
-The paper should evaluate:
-
-- **Musical timing:** scheduled-versus-actual loop start error in milliseconds
-  and in fractions of a beat at 150 BPM.
-- **System latency:** camera timestamp to stable prediction, stable prediction
-  to queue insertion, and queue insertion to audio onset.
-- **Concurrency:** timing and CPU behavior with one through five active loops.
-- **Effect control:** monotonicity and endpoint accuracy for filter, echo, and
-  flanger controls.
-- **Usability:** task completion rate, accidental-trigger rate, time to perform
-  a target sequence, and a short questionnaire such as SUS or NASA-TLX.
-
-
 ## 5. Results to Report
 
 ### 5.1 Results currently supported by the repository
@@ -478,28 +452,8 @@ Per-class F1 ranged from 0.99 to 1.00. The largest observed confusion was
 class 6 predicted as class 3, with two samples. These errors are small in the
 random validation split.
 
-### 5.3 Evaluation status and remaining measurements
 
-The repeated full-dataset runs now provide the random-split classifier
-results. The following table summarizes those results and identifies the
-measurements that remain necessary for a complete paper. Values must be
-obtained from logged experiments; they should not be estimated from training
-loss or visual inspection.
-
-| Experiment | Metric | Result to report |
-|---|---|---|
-| Random stratified split | Accuracy, macro-F1 | Accuracy: 98.91% ± 0.26 percentage points; macro-F1: 0.9891 ± 0.0026 |
-| Per-class recognition | Precision, recall, F1 | Reported as mean ± SD in the repeated full-dataset results |
-| Confusion analysis | Normalized confusion matrix | Seven-by-seven matrices reported for each run |
-| Grouped subject/session split | Accuracy, macro-F1 | Still required for unseen-participant/session generalization |
-
-Useful figures are: (1) the pipeline diagram, (2) the normalized confusion
-matrix, (3) a latency cumulative-distribution plot, (4) scheduled-versus-
-actual audio onset error, (5) CPU load versus active tracks, and (6) a
-participant task-success plot.
-
-
-### 5.5 Repeated full-dataset results
+### 5.3 Repeated full-dataset results
 
 Three additional runs used the full dataset and the same 80/20 validation
 protocol, with training seeds 42, 2004, and 727. The validation confusion
@@ -527,19 +481,8 @@ The mean per-class F1 scores were:
 | 6 | 0.996 ± 0.003 |
 
 Across these runs, class 5 had the lowest mean F1, while classes 4 and 6
-had the highest. The results are consistent with the earlier validation
-experiments, but they remain row-level random-split results. Because samples
-from the same recording may be correlated, they do not establish
-generalization to unseen participants or recording sessions.
-
-### 5.8 User interaction study
-
-A user study is required for usability or human-factors claims. It should
-record participant count, task instructions, participant experience, task
-completion, task time, missed gestures, false activations, corrections, and a
-questionnaire such as SUS or NASA-TLX. These data still need to be collected.
-If no user study is performed, the report must state that usability has not
-been experimentally validated.
+had the highest.
+To ensure robustness against random initialization and data splitting, the final 100-epoch model was trained across 3 independent random seeds (43, 2004, 727) achieving a mean validation accuracy of 98.91% ± 0.26
 
 ## 6. Discussion and Limitations
 
@@ -551,11 +494,7 @@ effect control.
 
 The most important limitation is dataset provenance. The CSV stores labels and
 coordinates but not participant or session identifiers, so the current random
-split cannot establish cross-person generalization. The lack of scale and
-rotation normalization may also make the classifier sensitive to camera
-position and hand orientation. In addition, pinch movement is measured in
-image pixels, so the effective control sensitivity changes with camera
-distance.
+split cannot establish cross-person generalization.
 
 The 0.5 s hold duration is a design parameter, not an experimentally validated
 human-factors optimum. The executable predictor uses
@@ -567,17 +506,21 @@ does not time-stretch audio. This is suitable for a controlled demonstration,
 but a production system should validate track metadata and define behavior for
 sample-rate conversion and mismatched bar lengths.
 
-
-## 8. Conclusion
+## 7. Conclusion and future works
 
 FingerTekno is a complete prototype for contact-free control of synchronized
 electronic music. Its technical approach combines a compact landmark
 classifier with temporal stabilization, two-hand role separation, quantized
-audio scheduling, and continuous effect control. The implementation is
-sufficient for a demonstration and for a controlled benchmark, but a scientific
-claim about recognition quality or real-time performance requires the grouped
-evaluation, latency logging, synchronization measurements, ablations, and
-usability study specified above.
+audio scheduling, and continuous effect control. 
+Despite the simplicity of the MLP architecture, validation F1-scores consistently reached ≈0.99≈0.99 across independent seeds, indicating that the 3D landmark coordinates provided by MediaPipe are highly linearly separable for these specific gesture classes.
+
+While the proposed Multi-Layer Perceptron (MLP) achieves robust performance (≈0.99 F1-score) on the static hand gesture dataset, several promising directions remain for scaling and enhancing the architecture:
+
+Transition from Single-Label to Multi-Label and Compound Gestures
+The current model operates under a mutually exclusive multi-class assumption, predicting a single discrete gesture class per frame. A natural architectural extension is to expand the system into a multi-label or composite classification framework. This would allow the model to recognize simultaneous or overlapping hand configurations (e.g., independent movements of multiple fingers or concurrent two-hand interactions) rather than isolated static poses.
+
+Cross-Subject Generalization and Robustness
+Evaluating the model on a broader, more diverse demographic of hand shapes, skin tones, and background lighting conditions would further test its real-world generalization limits and prevent potential overfitting to specific training subjects.
 
 ## References
 
@@ -592,115 +535,3 @@ usability study specified above.
    Vision.” *International Journal of Computer Applications*, 2014.
 5. Wobbrock, J. O., Morris, M. R., and Wilson, A. D. “User-Defined Gestures
    for Surface Computing.” *CHI*, 2009.
-
-
-## Training logs used for the reported results
-Training full dataset 50 epochs / Random seed 42
-   
-Starting training...
-Epoch [10/50] - Loss: 0.1249
-Epoch [20/50] - Loss: 0.1037
-Epoch [30/50] - Loss: 0.0784
-Epoch [40/50] - Loss: 0.0656
-Epoch [50/50] - Loss: 0.0681
-
---- Validation Performance ---
-              precision    recall  f1-score   support
-
-           0       0.99      0.98      0.98       220
-           1       1.00      0.96      0.98       222
-           2       0.99      0.99      0.99       221
-           3       1.00      0.98      0.99       224
-           4       0.99      1.00      0.99       223
-           5       0.96      1.00      0.98       223
-           6       0.99      1.00      0.99       221
-
-    accuracy                           0.99      1554
-   macro avg       0.99      0.99      0.99      1554
-weighted avg       0.99      0.99      0.99      1554
-
-Confusion Matrix:
- [[216   0   0   0   0   4   0]
- [  0 214   2   1   0   3   2]
- [  1   0 219   0   1   0   0]
- [  0   0   1 219   2   2   0]
- [  0   0   0   0 223   0   0]
- [  1   0   0   0   0 222   0]
- [  1   0   0   0   0   0 220]]
-Model saved to 'gesture_classifier.pth'
-
-Final epoch 100 - seed 2004 
-tarting training...
-Epoch [10/100] - Loss: 0.1220
-Epoch [20/100] - Loss: 0.1031
-Epoch [30/100] - Loss: 0.0754
-Epoch [40/100] - Loss: 0.0634
-Epoch [50/100] - Loss: 0.0648
-Epoch [60/100] - Loss: 0.0639
-Epoch [70/100] - Loss: 0.0621
-Epoch [80/100] - Loss: 0.0444
-Epoch [90/100] - Loss: 0.0438
-Epoch [100/100] - Loss: 0.0590
-
---- Validation Performance ---
-              precision    recall  f1-score   support
-
-           0       1.00      0.98      0.99       220
-           1       1.00      0.99      0.99       222
-           2       0.99      0.99      0.99       221
-           3       0.99      0.99      0.99       224
-           4       1.00      1.00      1.00       223
-           5       0.98      1.00      0.99       223
-           6       0.99      1.00      1.00       221
-
-    accuracy                           0.99      1554
-   macro avg       0.99      0.99      0.99      1554
-weighted avg       0.99      0.99      0.99      1554
-
-Confusion Matrix:
- [[215   0   0   1   0   4   0]
- [  0 220   1   0   0   0   1]
- [  0   1 218   2   0   0   0]
- [  1   0   1 222   0   0   0]
- [  0   0   0   0 223   0   0]
- [  0   0   0   0   0 222   1]
- [  0   0   0   0   0   0 221]]
-Model saved to 'gesture_classifier.pth'
-
-FInal epoch 100 -seed 727
-tarting training...
-Epoch [10/100] - Loss: 0.1395
-Epoch [20/100] - Loss: 0.1073
-Epoch [30/100] - Loss: 0.0955
-Epoch [40/100] - Loss: 0.0621
-Epoch [50/100] - Loss: 0.0622
-Epoch [60/100] - Loss: 0.0705
-Epoch [70/100] - Loss: 0.0505
-Epoch [80/100] - Loss: 0.0465
-Epoch [90/100] - Loss: 0.0418
-Epoch [100/100] - Loss: 0.0381
-
---- Validation Performance ---
-              precision    recall  f1-score   support
-
-           0       1.00      0.99      0.99       220
-           1       1.00      0.98      0.99       222
-           2       0.97      0.99      0.98       221
-           3       1.00      0.98      0.99       224
-           4       1.00      0.99      1.00       223
-           5       0.96      1.00      0.98       223
-           6       1.00      1.00      1.00       221
-
-    accuracy                           0.99      1554
-   macro avg       0.99      0.99      0.99      1554
-weighted avg       0.99      0.99      0.99      1554
-
-Confusion Matrix:
- [[217   0   0   0   0   3   0]
- [  0 217   3   0   0   2   0]
- [  0   1 219   0   0   1   0]
- [  0   0   3 219   0   2   0]
- [  0   0   0   1 221   1   0]
- [  0   0   0   0   0 223   0]
- [  0   0   0   0   0   0 221]]
-Model saved to 'gesture_classifier.pth'

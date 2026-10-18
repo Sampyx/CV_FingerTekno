@@ -20,7 +20,6 @@ LANDMARKER_PATH = PROJECT_ROOT / "DataSet" / "hand_landmarker.task"
 CAMERA_INDEX = 0
 CONFIDENCE_THRESHOLD = 0.70
 
-# Keep these names and numeric labels identical to Landmarks_Collector.py.
 CLASSES = {
     0: "thumbs_down",
     1: "index_down",
@@ -35,8 +34,8 @@ SMOOTHING_WINDOW = 7
 MIN_PREDICTION_CONFIDENCE = 0.65
 CROSS_SIZE_PX = 90
 
-
 class GestureClassifier(nn.Module):
+    # Create a simple feedforward neural network to classify hand gestures from 63 input features (21 landmarks * 3 coordinates).
     def __init__(self, num_classes):
         super().__init__()
         self.net = nn.Sequential(
@@ -51,11 +50,14 @@ class GestureClassifier(nn.Module):
         )
 
     def forward(self, features):
+        # Convert normalized landmark features into gesture scores.
         return self.net(features)
 
 
 @dataclass
 class ControllerState:
+    # This state is kept between camera frames so gestures can be held,
+    # smoothed, and compared with the previous frame.
     right_gesture: str | None = None
     left_pinch_start: tuple[float, float] | None = None
     left_pinch_position: tuple[float, float] | None = None
@@ -76,6 +78,7 @@ HAND_CONNECTIONS = (
 
 
 def draw_hand(frame, landmarks):
+    # Draw the detected hand skeleton on the camera preview.
     height, width = frame.shape[:2]
     points = [
         (int(landmark.x * width), int(landmark.y * height))
@@ -88,6 +91,7 @@ def draw_hand(frame, landmarks):
 
 
 def normalized_features(hand_landmarks):
+    # Flatten landmarks after moving the wrist to the coordinate origin.
     wrist = hand_landmarks[0]
     features = []
     for landmark in hand_landmarks:
@@ -102,6 +106,7 @@ def normalized_features(hand_landmarks):
 
 
 def predict_hand(model, hand_landmarks):
+    # Predict the most likely gesture and return its confidence.
     features = torch.tensor(
         [normalized_features(hand_landmarks)],
         dtype=torch.float32,
@@ -113,6 +118,8 @@ def predict_hand(model, hand_landmarks):
 
 
 def smooth_prediction(history, class_id, confidence):
+    # Ignore low-confidence frames and use a majority vote over recent frames.
+    # This prevents one noisy camera frame from changing the active sound.
     history.append(
         class_id if confidence >= MIN_PREDICTION_CONFIDENCE else None
     )
@@ -132,6 +139,7 @@ def smooth_prediction(history, class_id, confidence):
 
 
 def pinch_position(landmarks):
+    # Return the midpoint between the thumb tip and index fingertip.
     thumb_tip = landmarks[4]
     index_tip = landmarks[8]
     return (
@@ -141,6 +149,7 @@ def pinch_position(landmarks):
 
 
 def right_hand_action(gesture):
+    # Map a right-hand finger gesture to its audio toggle.
     finger_tracks = {
         "thumbs_down": "thumb",
         "index_down": "index",
@@ -158,6 +167,8 @@ def right_hand_action(gesture):
 
 
 def update_right_hand(state, right_state, now):
+    # Require a stable right-hand gesture before changing a sound loop.
+    # The right hand selects tracks; holding a gesture avoids accidental taps.
     if not right_state or right_state["confidence"] < CONFIDENCE_THRESHOLD:
         state.right_candidate = None
         state.right_candidate_since = None
@@ -185,6 +196,9 @@ def update_right_hand(state, right_state, now):
 
 
 def update_left_hand(state, left_state, now):
+    # Track the left-hand pinch and reset effects when it disappears.
+    # The left hand is reserved for continuous effect control rather than
+    # starting or stopping individual finger tracks.
     left_gesture = (
         left_state["name"]
         if left_state and left_state["confidence"] >= CONFIDENCE_THRESHOLD
@@ -215,6 +229,7 @@ def update_left_hand(state, left_state, now):
 
 
 def draw_pinch_reference_cross(frame, state, now):
+    # Display the pinch origin and convert movement into effect controls.
     if (
         state.left_candidate != "pinch"
         or state.left_pinch_start is None
@@ -231,6 +246,8 @@ def draw_pinch_reference_cross(frame, state, now):
     )
     current = state.left_pinch_position
     if current is not None:
+        # Horizontal movement controls the filter; vertical movement controls
+        # echo (up) and flanger (down). Values are capped at 1.0 at the cross.
         delta_x = (current[0] - state.left_pinch_start[0]) * width
         delta_y = (current[1] - state.left_pinch_start[1]) * height
         state.pinch_directions = {
@@ -285,6 +302,7 @@ def draw_pinch_reference_cross(frame, state, now):
 
 
 def update_actions(hand_states, state, now):
+    # Apply the current left- and right-hand states to the controller.
     right_state = hand_states.get("Right")
     left_state = hand_states.get("Left")
     update_right_hand(state, right_state, now)
@@ -292,6 +310,9 @@ def update_actions(hand_states, state, now):
 
 
 def load_classifier():
+    # Load trained weights and rebuild the classifier with their class count.
+    # Reading the output-layer size keeps this loader aligned with the saved
+    # model instead of hard-coding a second class count.
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             f"Trained model not found: {MODEL_PATH}. "
@@ -307,6 +328,7 @@ def load_classifier():
 
 
 def create_landmarker():
+    # Create the MediaPipe hand detector used by the live camera loop.
     if not LANDMARKER_PATH.exists():
         raise FileNotFoundError(
             f"MediaPipe model not found: {LANDMARKER_PATH}. "
@@ -327,12 +349,16 @@ def create_landmarker():
 
 
 def detect_hands(frame, landmarker, model, timestamp_ms, prediction_history):
+    # Detect hands, classify them, and draw their landmarks on the frame.
+    # OpenCV uses BGR; MediaPipe's image wrapper expects RGB data.
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
     result = landmarker.detect_for_video(image, timestamp_ms)
     hand_states = {}
     detected_sides = set()
 
+    # Keep each hand's history separate because left and right hands have
+    # different roles in the controller.
     for index, hand_landmarks in enumerate(result.hand_landmarks):
         side = result.handedness[index][0].category_name
         detected_sides.add(side)
@@ -361,6 +387,7 @@ def detect_hands(frame, landmarker, model, timestamp_ms, prediction_history):
 
 
 def main():
+    # Run the camera, gesture model, and sound controller until quit.
     model = load_classifier()
     camera = cv2.VideoCapture(CAMERA_INDEX)
     if not camera.isOpened():
@@ -379,6 +406,8 @@ def main():
                 print("Could not read a frame from the camera.")
                 break
 
+            # Detection and action updates are kept separate so the display
+            # can still show a frame when no hand is currently visible.
             hand_states = detect_hands(
                 frame,
                 landmarker,

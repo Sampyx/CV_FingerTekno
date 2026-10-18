@@ -20,6 +20,7 @@ HAND_CONNECTIONS = (
 
 
 def draw_hand(frame, landmarks):
+    # Draw MediaPipe's 21 hand points and their connecting bones.
     height, width = frame.shape[:2]
     points = [
         (int(landmark.x * width), int(landmark.y * height))
@@ -39,6 +40,7 @@ if not MODEL_PATH.exists():
 options = mp.tasks.vision.HandLandmarkerOptions(
     base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
     running_mode=mp.tasks.vision.RunningMode.VIDEO,
+    # Detect both hands so this preview matches the two-hand controller.
     num_hands=2,
 )
 
@@ -50,6 +52,7 @@ cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1200)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1000)
 
 with mp.tasks.vision.HandLandmarker.create_from_options(options) as hand_landmarker:
+    # MediaPipe video detection needs a monotonically increasing timestamp.
     timestamp_ms = 0
     cv2.namedWindow("Hand Tracking", cv2.WINDOW_NORMAL)
 
@@ -59,10 +62,12 @@ with mp.tasks.vision.HandLandmarker.create_from_options(options) as hand_landmar
             print("Could not read a frame from the camera.")
             break
 
+        # OpenCV captures BGR images, while MediaPipe expects RGB input.
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         result = hand_landmarker.detect_for_video(mp_image, timestamp_ms)
 
+        # A frame may contain zero, one, or two hands.
         for hand_landmarks in result.hand_landmarks:
             draw_hand(frame, hand_landmarks)
 

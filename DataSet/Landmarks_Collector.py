@@ -6,18 +6,16 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 import pandas as pd
 
+
 def collect_data():
-    """
-    Script per raccogliere i dati delle coordinate 3D dei landmark della mano
-    tramite la nuova MediaPipe Tasks API (compatibile con versioni >= 0.10.30).
-    """
+    # Collect wrist-relative 3D hand landmarks and append them to the dataset.
     model_path = 'DataSet/hand_landmarker.task'
     if not os.path.exists(model_path):
         print(f"Errore: File modello '{model_path}' non trovato nella cartella del progetto.")
-        print("Scaricalo da: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task")
         return
 
-    # Inizializzazione MediaPipe HandLandmarker (Modalità Video)
+    # Video mode lets MediaPipe use the timestamp to track hands smoothly
+    # instead of treating every webcam frame as a completely new image.
     base_options = python.BaseOptions(model_asset_path=model_path)
     options = vision.HandLandmarkerOptions(
         base_options=base_options,
@@ -37,7 +35,7 @@ def collect_data():
     (13, 17), (0, 17), (17, 18), (18, 19), (19, 20),
     )
 
-    # Mappatura delle classi dei gesti
+    # Keyboard labels are deliberately kept in one place so the on-screen instructions and the CSV values cannot differ.
     CLASSES = {
         '0': 'thumbs_down',
         '1': 'index_down',
@@ -65,6 +63,7 @@ def collect_data():
 
     count_samples = {k: 0 for k in CLASSES.keys()}
     timestamp_ms = 0
+ 
     df = pd.read_csv(csv_file)
     samples = df.iloc[:,0].value_counts().sort_index()
     for row in samples.index:
@@ -81,14 +80,15 @@ def collect_data():
             if not ret:
                 break
 
-            # Specchio del frame per naturalezza d'uso
+            # Mirroring the preview makes it feel like looking in a mirror.
             frame = cv2.flip(frame, 1)
             h, w, _ = frame.shape
             rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             
-            # Con versione in formato MediaPipe Image e gestione timestamp obbligatoria per video
+            # MediaPipe's video API requires an increasing timestamp for every frame.
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-            timestamp_ms += 33  # Incremento approssimativo per 30 FPS (~33ms)
+            # The camera is expected to run at roughly 30 FPS, so each frame advances the video clock by about 33 milliseconds.
+            timestamp_ms += 33
             
             result = detector.detect_for_video(mp_image, timestamp_ms)
 
@@ -96,24 +96,23 @@ def collect_data():
 
             if result.hand_landmarks:
                 for hand_landmarks in result.hand_landmarks:
-                    # Disegno manuale dei pallini dei landmark sul frame
+                    # Draw the skeleton ourselves so the preview remains lightweight.
                     points = [(int(lm.x * w), int(lm.y * h)) for lm in hand_landmarks]
                     for start, end in HAND_CONNECTIONS:
                         cv2.line(frame, points[start], points[end], (0, 255, 0), 2)
                     for point in points:
                         cv2.circle(frame, point, 4, (0, 0, 255), -1)  
-                    #for lm in hand_landmarks:
-                    #    cx, cy = int(lm.x * w), int(lm.y * h)
-                    #    cv2.circle(frame, (cx, cy), 4, (0, 0, 255), -1)
 
-                    # Estrazione e Normalizzazione delle coordinate rispetto al Polso (Landmark 0)
+                    # Use the wrist as the origin. This removes the hand's absolute screen position, 
+                    # so the model learns the shape of the gesture rather than where the hand was held.
                     wrist = hand_landmarks[0]
                     coords = []
                     for lm in hand_landmarks:
+                        # Three values are stored for every one of the 21 landmarks, producing the model's 63 input features.
                         coords.extend([lm.x - wrist.x, lm.y - wrist.y, lm.z - wrist.z])
                     current_landmarks.append(coords)
 
-            # Testo a schermo
+            # Show the controls and current sample totals while recording.
             cv2.putText(frame, "Premi 0, 1, 2, 3, 4, 5, 6 per salvare. 'q' per uscire.", 
                         (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
             

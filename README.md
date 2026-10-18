@@ -2,13 +2,6 @@
 
 Computer vision project based on HGR to create a tekno track.
 
-## Technical report
-
-The scientific-paper-style technical report is available in
-[FingerTekno_report.md](FingerTekno_report.md). It documents the implemented
-pipeline, state of the art, methodology, reproducible experiments, and the
-results that still need to be measured before making performance claims.
-
 ## Try the trained model
 
 The repository includes trained checkpoints in the `Model/` folder. The
